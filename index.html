@@ -627,7 +627,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     </div>
     <div class="manual" id="history-manual" hidden>
       <p role="status">Select and copy your stats below.</p>
-      <textarea aria-label="Stats to copy" id="history-text" readonly rows="4"></textarea>
+      <textarea aria-label="Stats to copy" id="history-text" readonly rows="6"></textarea>
     </div>
     <h3>Recent runs</h3>
     <p id="empty">Your times will appear here after you finish your first run.</p>
@@ -657,7 +657,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     </div>
     <div class="manual" id="result-manual" hidden>
       <p role="status">Select and copy your stats below.</p>
-      <textarea aria-label="Stats to copy" id="result-text" readonly rows="4"></textarea>
+      <textarea aria-label="Stats to copy" id="result-text" readonly rows="6"></textarea>
     </div>
     <button class="review" data-close>Review board</button>
   </dialog>
@@ -1546,11 +1546,18 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     const reaction = reactions[Math.floor(Math.random() * reactions.length)];
     const { name, history } = players.current;
     const stats = MappityHistory.stats(history.list());
-    const games = stats.played === 1 ? "game" : "games";
-    const result = name + " won " + stats.wins + " of " + stats.played + " " + games + " (" + rate(stats) + ").";
-    const mean = stats.wins ? "⏱️ Average win time " + meanTime(stats) : "⏱️ No winning time yet";
-    // Keep the URL in the text so the share sheet preserves its capitalization.
-    return reaction + " Mappity Sudoku\n" + result + "\n" + mean + "\nhttps://mappitySudoku.com";
+    const average = stats.meanMs === null
+      ? "No winning time yet"
+      : formatTime(Math.round(stats.meanMs / 1000) * 1000) + " Average";
+    return [
+      reaction + " " + name,
+      "🎮 " + stats.played + (stats.played === 1 ? " Game Played" : " Games Played"),
+      "🏆 " + stats.wins + (stats.wins === 1 ? " Win" : " Wins"),
+      "🎯 " + rate(stats) + " Win Rate",
+      "⏱️ " + average,
+      // Keep the URL in the text so the share sheet preserves its capitalization.
+      "https://mappitySudoku.com"
+    ].join("\n");
   }
 
   const copyTimers = {};
