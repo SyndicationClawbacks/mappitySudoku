@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#bef3dc">
-  <meta name="description" content="Play Mappity Sudoku, a fresh 6×6 time trial with one life. Track your win rate and average time, then share your stats.">
+  <meta name="description" content="Play Mappity Sudoku, a fresh 6×6 time trial with one life. Track your win rate and average pace, then share your stats.">
   <title>Mappity Sudoku</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8dGV4dCB4PSI1MCIgeT0iODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcHBsZSBDb2xvciBFbW9qaSwgU2Vnb2UgVUkgRW1vamksIE5vdG8gQ29sb3IgRW1vamksIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iODAiPvCfl7rvuI88L3RleHQ+Cjwvc3ZnPgo=">
   <style>
@@ -363,6 +363,10 @@ input[role=switch]:checked::before { transform: translateX(20px); }
 .stats div + div { border-left: 1px solid #cde4df; }
 .stats b { display: block; font-size: 1.4rem; color: var(--ink); line-height: 1.25; letter-spacing: -.035em; margin-bottom: 2px; }
 #history-title { overflow-wrap: anywhere; }
+.pace-info { font-size: .9rem; margin-top: 8px; }
+.pace-info summary { color: #00695f; font-weight: 650; padding: 10px 0; cursor: pointer; }
+.pace-info p + p { margin-top: 8px; }
+#partial-pace { margin-top: 12px; font-size: .92rem; font-weight: 600; color: #00695f; }
 .share-actions { display: flex; gap: 10px; margin-top: 14px; }
 .share-actions .copy { flex: 1; gap: 8px; }
 .share-actions .share { width: 54px; }
@@ -566,7 +570,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
         <div class="stats" id="ready-stats" hidden>
           <div><b id="ready-wins"></b>Wins / games</div>
           <div><b id="ready-rate"></b>Win rate</div>
-          <div><b id="ready-mean"></b>Avg. win time</div>
+          <div><b id="ready-mean"></b>Avg. pace</div>
         </div>
         <button class="primary wide" id="start">Start time trial</button>
         <button id="switch" class="review">Switch player</button>
@@ -578,7 +582,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
       <div class="scorebar">
         <div class="clock"><svg aria-hidden="true"><use href="#time"/></svg><span id="timer" role="timer" aria-label="Elapsed time">0:00</span></div>
         <div class="difficulty"><svg aria-hidden="true"><use href="#level"/></svg>Medium-hard</div>
-        <div class="average" title="Average winning time">Avg. <strong id="average-time">–:––</strong></div>
+        <div class="average" title="Average pace per puzzle">Pace <strong id="average-time">–:––</strong></div>
       </div>
       <div id="board" role="grid" aria-label="Sudoku board" aria-describedby="controls"></div>
       <p class="sr-only" id="controls">Select a square with the arrow keys or by tapping it. Enter a digit from 1 to 6 using the keypad or keyboard. One mistake ends the run.</p>
@@ -597,9 +601,9 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     <h2 id="help-title">How to play</h2>
     <p>Fill each row, column and <strong>2 × 3 box</strong> with the numbers 1 through 6, using each number once.</p>
     <p>Select an empty square, then tap a number. On a keyboard, use the arrow keys and numbers 1–6.</p>
-    <p>Tap a filled square to highlight matching numbers. A number turns gray when all six copies are in place.</p>
+    <p>Tap a filled square to highlight matching numbers. A number turns gray when all six copies are in place. Completed rows, columns and boxes briefly glow gold.</p>
     <p><strong>One wrong entry ends the run.</strong> Tap Start to reveal the puzzle and start the clock. It keeps running until you win or lose, even with a menu open.</p>
-    <p>Stats counts finished games. Only wins count toward your average time.</p>
+    <p><strong>Average pace</strong> estimates your time for a whole puzzle. Wins count in full. If you lose, your correct entries still count toward your pace. See Stats for the calculation.</p>
     <button class="primary wide" data-close>Got it</button>
   </dialog>
 
@@ -619,8 +623,14 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     <div class="stats">
       <div><b id="history-wins"></b>Wins / games</div>
       <div><b id="history-rate"></b>Win rate</div>
-      <div><b id="history-mean"></b>Avg. win time</div>
+      <div><b id="history-mean"></b>Avg. pace</div>
     </div>
+    <details class="pace-info">
+      <summary>How is pace calculated?</summary>
+      <p>A win counts in full. If you lose, we estimate your finish time from your pace through the last correct entry. The weight is 80% of the fraction you solved.</p>
+      <p>For example, 20 of 25 in 1:00 gives a 1:15 pace with 64% of a win’s weight. A loss with no correct entries leaves your pace unchanged.</p>
+      <p>Older losses use the time at the mistake. Recent runs always show the actual time you played.</p>
+    </details>
     <div class="share-actions" id="history-actions" hidden>
       <button class="primary copy" id="history-copy"><svg aria-hidden="true"><use href="#copy"/></svg><span id="history-label" aria-live="polite">Copy stats</span></button>
       <button class="primary share" id="history-share" aria-label="Share stats" title="Share stats" hidden><svg aria-hidden="true"><use href="#share"/></svg></button>
@@ -649,6 +659,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
       <div><b id="result-time"></b>Time</div>
       <div><b id="result-filled"></b>Correct entries</div>
     </div>
+    <p id="partial-pace" hidden></p>
     <p class="footnote" id="unsaved" hidden>Storage is unavailable. This result will only last until you leave this page.</p>
     <button class="primary wide" data-new>Start next game</button>
     <div class="share-actions" id="result-actions">
@@ -829,10 +840,12 @@ input[role=switch]:checked::before { transform: translateX(20px); }
 
   function isValid(record) {
     if (!record || typeof record !== "object") return false;
-    const { id, endedAt, won, elapsedMs, filled, total } = record;
+    const { id, endedAt, won, elapsedMs, lastCorrectMs, filled, total } = record;
     return typeof id === "string" && id.trim().length > 0 &&
       Number.isInteger(endedAt) && endedAt >= 0 && endedAt <= 8.64e15 &&
       Number.isSafeInteger(elapsedMs) && elapsedMs >= 0 &&
+      (lastCorrectMs === undefined ||
+        (Number.isSafeInteger(lastCorrectMs) && lastCorrectMs >= 0 && lastCorrectMs <= elapsedMs)) &&
       Number.isInteger(total) && total >= 1 && total <= 36 &&
       Number.isInteger(filled) && filled >= 0 && filled <= total &&
       won === (filled === total);
@@ -864,6 +877,9 @@ input[role=switch]:checked::before { transform: translateX(20px); }
       if (!isValid(record) || records.has(record.id)) return false;
       const { id, endedAt, won, elapsedMs, filled, total } = record;
       const entry = { id, endedAt, won, elapsedMs, filled, total };
+      if (!won && filled > 0 && record.lastCorrectMs !== undefined) {
+        entry.lastCorrectMs = record.lastCorrectMs;
+      }
       if (storage) {
         try {
           const key = prefix + id;
@@ -951,24 +967,38 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     };
   }
 
+  function pace(game) {
+    if (game.won) return { paceMs: game.elapsedMs, weight: 1 };
+    if (!game.filled) return null;
+    // Older records only have the elapsed time at the wrong entry.
+    const elapsedMs = game.lastCorrectMs ?? game.elapsedMs;
+    return {
+      paceMs: elapsedMs / (game.filled / game.total),
+      // Scale by completion and give a loss 20% less influence than a win.
+      weight: 0.8 * game.filled / game.total
+    };
+  }
+
   function stats(records) {
     const played = records.length;
     let wins = 0;
-    let totalMs = 0;
+    let weightedMs = 0;
+    let totalWeight = 0;
     for (const game of records) {
-      if (game.won) {
-        wins++;
-        totalMs += game.elapsedMs;
-      }
+      if (game.won) wins++;
+      const score = pace(game);
+      if (!score) continue;
+      weightedMs += score.paceMs * score.weight;
+      totalWeight += score.weight;
     }
     return {
       wins, losses: played - wins, played,
       winRate: played ? Math.round(1000 * wins / played) / 10 : null,
-      meanMs: wins ? Math.round(totalMs / wins) : null
+      meanMs: totalWeight ? Math.round(weightedMs / totalWeight) : null
     };
   }
 
-  root.MappityHistory = { create, profiles, stats };
+  root.MappityHistory = { create, profiles, stats, pace };
   if (typeof module !== "undefined" && module.exports) module.exports = root.MappityHistory;
 })(globalThis);
 </script>
@@ -984,6 +1014,18 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     return row(a) === row(b) || column(a) === column(b) || box(a) === box(b);
   }
 
+  // Only the three groups containing the last correct entry can just have
+  // finished. Take their union so a crossing square lights up only once.
+  function completedCells(grid, index) {
+    if (!grid[index]) return [];
+    const indices = grid.map((_, i) => i);
+    if (grid.every(Boolean)) return indices;
+    const finished = [row, column, box].filter(group =>
+      grid.every((digit, i) => digit || group(i) !== group(index))
+    );
+    return indices.filter(i => finished.some(group => group(i) === group(index)));
+  }
+
   // A trial only accepts moves into blank cells. The first mistake and the
   // final correct move both close it permanently, including for queued taps.
   function start({ givens, solution }, wallClock = Date.now, clock = () => performance.now()) {
@@ -994,6 +1036,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     const startMs = wallClock();
     const startTick = clock();
     let elapsed = 0;
+    let lastCorrectMs;
     let result = null;
     let errorIndex = -1;
     let selected = grid.indexOf(0);
@@ -1016,7 +1059,10 @@ input[role=switch]:checked::before { transform: translateX(20px); }
       if (solution[selected] === digit) {
         counts[0]--;
         counts[digit]++;
-        if (counts[0]) return true;
+        if (counts[0]) {
+          lastCorrectMs = time();
+          return true;
+        }
       } else {
         errorIndex = selected;
       }
@@ -1026,6 +1072,9 @@ input[role=switch]:checked::before { transform: translateX(20px); }
         id: endedAt.toString(36) + "-" + Math.random().toString(36).slice(2),
         won: !counts[0], elapsedMs, endedAt, filled: total - counts[0], total
       };
+      // The loss time includes thinking about the failed move. Pace only
+      // needs the time spent reaching the last correct entry.
+      if (!result.won && result.filled > 0) result.lastCorrectMs = lastCorrectMs;
       return true;
     }
 
@@ -1046,7 +1095,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     return minutes + ":" + pad(seconds) + fraction;
   }
 
-  const api = { start, related, formatTime };
+  const api = { start, related, completedCells, formatTime };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.MappityTrial = api;
 })();
@@ -1232,7 +1281,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
   "use strict";
 
   const $ = id => document.getElementById(id);
-  const { start, related, formatTime } = MappityTrial;
+  const { start, related, completedCells, formatTime } = MappityTrial;
   const cells = [];
   const keys = [];
   let game, timer, messageTimer, cancelCelebration;
@@ -1284,6 +1333,34 @@ input[role=switch]:checked::before { transform: translateX(20px); }
 
   function row(i) { return Math.floor(i / 6) + 1; }
   function col(i) { return i % 6 + 1; }
+
+  // Animate the buttons independently of selection so a fast next tap
+  // doesn't cut the glow short. A crossing square gets just one pulse.
+  const glows = new Map();
+  function clearGlows() {
+    for (const animation of glows.values()) animation.cancel();
+    glows.clear();
+  }
+
+  function lightUp(indices) {
+    if (!indices.length || !cells[0].animate) return;
+    const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const origin = game.selected;
+    for (const i of indices) {
+      glows.get(i)?.cancel();
+      const distance = Math.abs(row(origin) - row(i)) + Math.abs(col(origin) - col(i));
+      const glow = cells[i].animate([
+        { backgroundColor: reduced ? "#fff2bd" : "#ffe28b", color: "#184942", offset: .16 },
+        { backgroundColor: "#fff1ba", color: "#184942", offset: .44 }
+      ], {
+        duration: 800, delay: reduced ? 0 : distance * 20, easing: "ease-out"
+      });
+      glows.set(i, glow);
+      glow.onfinish = () => {
+        if (glows.get(i) === glow) glows.delete(i);
+      };
+    }
+  }
 
   for (let r = 0; r < 6; r++) {
     const line = document.createElement("div");
@@ -1370,10 +1447,13 @@ input[role=switch]:checked::before { transform: translateX(20px); }
       finish();
       return;
     }
+    const completed = completedCells(game.grid, game.selected);
+    lightUp(completed);
     const done = game.counts[d] === 6;
     play(done ? "done" : "correct");
     $("announcement").textContent = (done ? "All six " + d + "s placed. " : d + " correct. ") +
-      game.counts[0] + " squares left.";
+      (completed.length ? (completed.length === 6 ? "Group complete. " : "Multiple groups complete. ") : "") +
+      game.counts[0] + (game.counts[0] === 1 ? " square left." : " squares left.");
     cells[game.selected].focus({ preventScroll: true });
   }
 
@@ -1401,9 +1481,10 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     if ($("timer").textContent !== value) $("timer").textContent = value;
   }
 
-  function meanTime(stats, precise = true) {
-    if (stats.meanMs === null) return "–:––";
-    return formatTime(Math.round(stats.meanMs / 10) * 10, precise);
+  function formatPace(ms, precise = true) {
+    if (ms === null) return "–:––";
+    const unit = precise ? 10 : 1000;
+    return formatTime(Math.round(ms / unit) * unit, precise);
   }
 
   function rate(stats) {
@@ -1413,12 +1494,12 @@ input[role=switch]:checked::before { transform: translateX(20px); }
   function refreshStats() {
     if (!players.current) return;
     const stats = MappityHistory.stats(players.current.history.list());
-    $("average-time").textContent = meanTime(stats, false);
+    $("average-time").textContent = formatPace(stats.meanMs, false);
     $("ready-stats").hidden = !stats.played;
     for (const panel of ["ready", "history"]) {
       $(panel + "-wins").textContent = stats.wins + "/" + stats.played;
       $(panel + "-rate").textContent = rate(stats);
-      $(panel + "-mean").textContent = meanTime(stats);
+      $(panel + "-mean").textContent = formatPace(stats.meanMs);
     }
     $("history-actions").hidden = !stats.played;
   }
@@ -1427,6 +1508,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
   function lobby(askName = !players.current) {
     clearInterval(timer);
     clearTimeout(messageTimer);
+    clearGlows();
     game = null;
     const player = players.current;
     $("welcome").hidden = false;
@@ -1481,6 +1563,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
   function newPuzzle() {
     if (!players.current || (game && !game.result) || !$("player-form").hidden) return;
     clearTimeout(messageTimer);
+    clearGlows();
     $("rule-copy").textContent = "One mistake ends the run";
     $("announcement").textContent = "";
     $("welcome").hidden = true;
@@ -1498,6 +1581,7 @@ input[role=switch]:checked::before { transform: translateX(20px); }
   function revealResult() {
     cancelCelebration?.();
     cancelCelebration = null;
+    clearGlows();
     if ($("celebration-panel").open) $("celebration-panel").close();
     if (!game?.result || $("result-panel").open) return;
     resetShare("result");
@@ -1531,11 +1615,30 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     }
     $("result-time").textContent = formatTime(result.elapsedMs, true);
     $("result-filled").textContent = result.filled + " / " + result.total;
+    const partial = won ? null : MappityHistory.pace(result);
+    $("partial-pace").hidden = !partial;
+    $("result-panel").setAttribute("aria-describedby", partial ? "summary partial-pace" : "summary");
+    if (partial) {
+      const weight = Math.round(partial.weight * 1000) / 10;
+      $("partial-pace").textContent = formatPace(partial.paceMs) + " pace · " + weight + "% of a win’s weight";
+    }
     $("unsaved").hidden = players.persistent;
     play(won ? "win" : "loss");
     if (won) {
+      lightUp(completedCells(game.grid, game.selected));
+      $("announcement").textContent = "Puzzle complete!";
       $("celebration-panel").showModal();
-      cancelCelebration = MappityCelebration.play($("celebration"), revealResult);
+      const celebrate = () => {
+        cancelCelebration = MappityCelebration.play($("celebration"), revealResult);
+      };
+      // Let the last ripple reach the edges before the emojis arrive.
+      // The result is already saved and See result works during the glow.
+      if (glows.size) {
+        const delay = setTimeout(celebrate, 700);
+        cancelCelebration = () => clearTimeout(delay);
+      } else {
+        celebrate();
+      }
     } else {
       revealResult();
     }
@@ -1547,8 +1650,8 @@ input[role=switch]:checked::before { transform: translateX(20px); }
     const { name, history } = players.current;
     const stats = MappityHistory.stats(history.list());
     const average = stats.meanMs === null
-      ? "No winning time yet"
-      : formatTime(Math.round(stats.meanMs / 1000) * 1000) + " Average";
+      ? "No pace yet"
+      : formatPace(stats.meanMs, false) + " Avg. Pace";
     return [
       reaction + " " + name,
       "🎮 " + stats.played + (stats.played === 1 ? " Game Played" : " Games Played"),
